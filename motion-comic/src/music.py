@@ -1,0 +1,146 @@
+import json,mido,subprocess,random
+random.seed(4)
+T=json.load(open('timeline.json'));at={s['id']:s['s'] for s in T['scenes']};end=T['total']
+PPQ=480;ev=[]  # absolute seconds events
+CH=dict(bass=(0,33),gtr=(1,27),brass=(2,61),strs=(3,48),trem=(4,44),pizz=(5,45),vib=(6,11),piano=(7,0),tuba=(8,58),clar=(10,71),mute=(11,59),marim=(12,12),timp=(13,47),od=(14,29),low=(15,57))
+VOL=dict(bass=112,gtr=92,brass=96,strs=78,trem=84,pizz=100,vib=92,piano=100,tuba=105,clar=88,mute=88,marim=100,timp=115,od=70,low=92)
+def n(i,p,t,d,v=95):
+    ch=CH[i][0]; ev.append((t,1,mido.Message('note_on',channel=ch,note=p,velocity=max(1,min(127,int(v+random.randint(-5,5)))))));ev.append((t+d,0,mido.Message('note_off',channel=ch,note=p)))
+def dr(p,t,v=100): ev.append((t+random.uniform(-.003,.003) if t>.01 else t,1,mido.Message('note_on',channel=9,note=p,velocity=max(1,min(127,int(v+random.randint(-7,5)))))));ev.append((t+.1,0,mido.Message('note_off',channel=9,note=p)))
+K,SN,HH,OH,CR,RD,TL,TM,TH,CLAP,RIM,SHK,CONGH,CONGL,COW,CHINA=36,38,42,46,49,51,41,45,48,39,37,70,62,64,56,52
+def sec(a,b,bpm,f):
+    a=at.get(a,a);b=at.get(b,b) if isinstance(b,str) else b
+    bars=max(1,round((b-a)/(240/bpm)*2)/2); q=(b-a)/(bars*4); f(a,q,int(bars*4))
+def drums(t0,q,beats,kind,fill=True):
+    for b in range(beats):
+        t=t0+b*q
+        if kind=='groove':
+            if b%2==0:dr(K,t,112)
+            else: dr(SN,t,105)
+            if b%4==2: dr(K,t+q/2,95)
+            for h in(0,.5):dr(HH,t+h*q,80 if h==0 else 62)
+            if b%4==3: dr(OH,t+q/2,70)
+        elif kind=='fast':
+            dr(K,t,115);dr(SN,t+q/2,108)
+            for h in range(4):dr(HH,t+h*q/4,78 if h%2==0 else 55)
+            if b%4==3: dr(SN,t+q*3/4,85)
+        elif kind=='jungle':
+            pat=[(0,TL,115),(.5,TM,80),(.75,TM,90)] if b%2==0 else [(0,TH,100),(.25,CONGL,80),(.5,CONGH,95),(.75,TL,85)]
+            for o,p,v in pat:dr(p,t+o*q,v)
+            dr(SHK,t,70);dr(SHK,t+q/2,60)
+        elif kind=='sneak':
+            dr(HH,t+q/2,58); dr(RIM,t,80) if b%2 else dr(K,t,85)
+            dr(RD,t,55); dr(RD,t+q*.66,40)
+        elif kind=='swing':
+            dr(RD,t,80); 
+            if b%2: dr(RD,t+q*.66,62); dr(HH,t,80); dr(SN,t+q*.66,45)
+            else: dr(K,t,80)
+    if fill and beats>=4:
+        t=t0+(beats-1)*q
+        for i,p in enumerate((SN,TH,TM,TL)):dr(p,t+i*q/4,95+i*6)
+    dr(CR,t0,96)
+Em=[40,40,43,45,46,45,43,38]
+def spy(kind,riff='brass',up=0,gt=True):
+    def f(t0,q,beats):
+        drums(t0,q,beats,kind)
+        for b in range(beats):
+            r=[0,0,0,0,5,5,3,2][(b//2)%8]+up; t=t0+b*q
+            line=[40,40,47,50] if b%2==0 else [52,50,47,45]
+            for i,p in enumerate(line if kind=='fast' else line[::2]):
+                n('bass',p+r-(12 if p+r>52 else 0),t+i*q/(4 if kind=='fast' else 2),q/(4.4 if kind=='fast' else 2.3),108)
+            if gt:
+                mel=[64,67,71,70,69,67,66,63][b%8]+up
+                if kind=='fast':
+                    for i in range(4): n('gtr',mel+(0 if i%2==0 else -12),t+i*q/4,q/5,96 if i==0 else 78)
+                else: n('gtr',mel,t,q*.8,100); n('gtr',mel-12,t+q/2,q*.35,70)
+            if riff=='brass' and b%4 in(0,3):
+                o=0 if b%4==0 else q/2
+                for p in(52,59,64,67,71 if b%8<4 else 73):n('brass',p+r,t+o,q*(.35 if b%4 else .28),112)
+                n('low',40+r,t+o,q*.4,112)
+    return f
+def jungle(t0,q,beats):
+    drums(t0,q,beats,'jungle')
+    for b in range(beats):
+        t=t0+b*q
+        for i in range(2):n('marim',[52,59,55,62,52,59,57,58][(b*2+i)%8],t+i*q/2,q/3,96)
+        if b%4==0:
+            for p in(40,47,52):n('low',p+[0,1,3,1][(b//4)%4],t,q*2.6,100)
+            for p in(64,67,71):n('trem',p+[0,1,3,1][(b//4)%4],t,q*3.8,70+b)
+        if b%2==0:n('timp',40,t,q,105)
+def tense(t0,q,beats):
+    for b in range(beats):
+        t=t0+b*q
+        for i in range(2):n('pizz',[52,55,59,58,52,55,60,59][(b*2+i)%8],t+i*q/2,q/3,95)
+        if b%4==0:
+            for p in(52,59,64):n('strs',p+[0,-2][(b//4)%2],t,q*3.9,72)
+            n('vib',76,t,q*3,88);n('vib',75,t+q*1.5,q*2,78)
+        dr(HH,t+q/2,48); dr(K,t,75) if b%2==0 else dr(RIM,t,62)
+def sneak(t0,q,beats):
+    drums(t0,q,beats,'sneak')
+    walk=[40,43,45,46,47,46,45,43]
+    ml=[(0,71,.4),(.66,70,.3),(1,71,.4),(2,67,.8),(4,69,.4),(4.66,68,.3),(5,69,.4),(6,64,1)]
+    for b in range(beats):
+        n('bass',walk[b%8],t0+b*q,q*.85,108)
+        for o,p,d in ml:
+            if int(o)==b%8:n('mute',p,t0+(b+o-int(o))*q,d*q,92);n('pizz',p-12,t0+(b+o-int(o))*q,q*.3,75)
+def soft(t0,q,beats):
+    ch=[(52,59,64,67),(48,55,64,67),(45,52,60,64),(47,54,63,66)]
+    for b in range(beats):
+        c=ch[(b//2)%4];t=t0+b*q
+        for i in range(2):n('piano',c[(b*2+i)%4]+12,t+i*q/2,q*1.4,74)
+        if b%2==0:
+            n('piano',c[0]-12,t,q*2,80)
+            for p in c:n('strs',p,t,q*2.05,66)
+def comic(t0,q,beats):
+    drums(t0,q,beats,'swing')
+    for b in range(beats):
+        t=t0+b*q;r=[0,0,5,5][(b//2)%4]
+        n('tuba',(40 if b%2==0 else 35)+r,t,q*.6,108)
+        if b%2:[n('pizz',p+r,t,q*.3,88) for p in(55,59,64)]
+        o=[(0,64),(.66,67),(1,71),(1.66,70),(2,69),(3,66),(3.66,67)]
+        for x,p in o:
+            if int(x)==b%4:n('clar',p+r,t+(x-int(x))*q,q*.45,96)
+def rise(t0,q,beats):
+    for b in range(beats):
+        t=t0+b*q
+        n('timp',40,t,q*.5,85+b*3);n('timp',40,t+q/2,q*.4,70+b*3);dr(K,t,95)
+        for i in range(4):n('low' if i==0 else 'pizz',40+b//2 if i==0 else 64+b//2+(i%2),t+i*q/4,q/5,80+b*3);dr(SN,t+i*q/4,30+b*7)
+        if b%4==0:[n('trem',p+b//2,t,q*4,85) for p in(64,65,71)]
+def drone(t0,q,beats):
+    for p in(28,35,40):n('strs',p+12,t0,q*beats,78)
+    for b in range(beats):
+        t=t0+b*q
+        dr(RIM,t,70);dr(RIM,t+q/2,45)
+        if b%4==0:n('vib',[76,75,79,75][(b//4)%4],t,q*3,92);[n('trem',p,t,q*4,68) for p in(70,71)]
+        n('timp',28+12,t,q*.4,80);n('timp',40,t+q*.28,q*.3,60)
+sec('hook','kazar',128,spy('groove'))
+sec('kazar','roof',124,jungle)
+sec('roof','jjj',112,tense)
+sec('jjj','fists',126,sneak)
+sec('fists','may',132,spy('groove',up=3))
+sec('may','fall',84,soft)
+sec('fall','sense',132,comic)
+sec('sense','kick',126,rise)
+sec('kick','versus',148,spy('fast'))
+sec('versus','garage',126,sneak)
+sec('garage','rip',110,drone)
+sec('rip','book',150,spy('fast',up=2))
+sec('book','crash',132,sneak)
+sec('crash','freeze',152,spy('fast',up=3))
+sec('panic','eyes',140,tense)
+sec('eyes','cta',96,drone)
+sec('cta','end',128,spy('groove'))
+e=at['end']
+for p in(40,52,59,64,67,71,76):n('brass',p,e+.02,1.3,122)
+for p in(28,40):n('low',p+12,e+.02,1.3,120)
+n('timp',40,e+.02,1,125);n('bass',28,e+.02,1.4,120);dr(CR,e+.02,125);dr(K,e+.02,125);dr(CHINA,e+.02,100);n('gtr',76,e+.25,1.4,110);n('gtr',78,e+.25,1.4,90)
+mf=mido.MidiFile(ticks_per_beat=PPQ);tr=mido.MidiTrack();mf.tracks.append(tr)
+tr.append(mido.MetaMessage('set_tempo',tempo=500000,time=0))
+for k,(c,p) in CH.items():
+    tr.append(mido.Message('program_change',channel=c,program=p,time=0));tr.append(mido.Message('control_change',channel=c,control=7,value=VOL[k],time=0))
+    tr.append(mido.Message('control_change',channel=c,control=10,value=dict(gtr=88,brass=52,vib=84,pizz=44,clar=80,mute=76,marim=48,strs=60,trem=70).get(k,64),time=0))
+last=0
+for t,_,m in sorted(ev,key=lambda x:(x[0],x[1])):
+    tk=int(max(0,t)*960);tr.append(m.copy(time=max(0,tk-last)));last=max(last,tk)
+mf.save('audio/m.mid')
+subprocess.run('fluidsynth -ni -q -r 48000 -g 0.55 -R 1 -C 0 -F audio/music_raw.wav /usr/share/sounds/sf2/FluidR3_GM.sf2 audio/m.mid',shell=True)

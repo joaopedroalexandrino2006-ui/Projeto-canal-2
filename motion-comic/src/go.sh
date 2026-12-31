@@ -1,0 +1,1 @@
+F=$1; mkdir -p seg; rm -f seg/*; K=12; for j in 0 1 2 3; do ( for i in $(seq $j 4 11); do node src/render.js seq $((F*i/K)) $((F*(i+1)/K)) seg/$(printf %02d $i).mp4 > seg/$i.log 2>&1; done ) & done; wait; echo ok > seg/done
