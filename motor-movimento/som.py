@@ -1,6 +1,6 @@
 import re,numpy as np,soundfile as sf
 src=open('src/sfx.py').read();exec('\n'.join(l for l in src.split('\nat=lambda')[0].split('\n')))
-for n in('thwip','wind_','alrm'):exec(re.search(r'^def %s\(.*$'%n,src,re.M).group(0))
+for n in('thwip','wind_','alrm','ding','kaching','page'):exec(re.search(r'^def %s\(.*$'%n,src,re.M).group(0))
 D=9.44;n=int(D*SR)
 put(alrm(.8),0,.10);put(click(1500),.46,.45);put(whoosh(.7,200,2400),.74,.5);put(wind_(1.4),1.0,.35);put(whoosh(.6,300,3000),2.1,.6)
 put(engine(1.9),2.35,.22);put(whoosh(.4),3.32,.6);put(wind_(1.0),3.5,.2);put(thwip(),4.56,.6);put(whoosh(.8,250,2200),4.85,.35);put(boom(.7,90,.5),5.93,.5)
