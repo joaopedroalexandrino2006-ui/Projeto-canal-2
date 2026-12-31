@@ -1,5 +1,9 @@
-const R=require('./rig.js');const {L,ss,out,inn,spring,act,keys,path,put,pt,cam,bend}=R;const {A,W,H,TAU,cl,k,lerp,createCanvas,rnd,eb}=L;const S=Math.sin,C=Math.cos;
+const R=require('./rig.js');const {L,ss,out,inn,spring,act,keys,path,cam,bend}=R;const {A,W,H,TAU,cl,k,lerp,createCanvas,rnd,eb}=L;const S=Math.sin,C=Math.cos;
 const M=JSON.parse(require('fs').readFileSync(L.R+'/meta.json'));
+// recortes que ganharam pe/perna: converte as fracoes do recorte antigo [w,h,esquerda] para o novo
+const GROW={sp42e:[498,746,0],sp39i:[602,656,360],sp42a:[826,698,220]};
+const conv=(n,o)=>{const g=GROW[n];if(!g)return o;const i=A[n],X=v=>(v*g[0]+g[2])/i.width,Y=v=>v*g[1]/i.height,q={...o,ax:X(o.ax??.5),ay:Y(o.ay??.5)};if(o.w)q.w=o.w*i.width/g[0];else q.h=(o.h||600)*i.height/g[1];if(o.js)q.js=o.js.map(j=>({...j,x:X(j.x),y:Y(j.y),lim:j.lim&&[X(j.lim[0]),Y(j.lim[1]),j.lim[2],j.lim[3]]}));q.nx=16;return q};
+const put=(c,n,x,y,o={})=>R.put(c,n,x,y,conv(n,o)),pt=(n,x,y,o,u,v)=>{const g=GROW[n];return g?R.pt(n,x,y,conv(n,o),(u*g[0]+g[2])/A[n].width,v*g[1]/A[n].height):R.pt(n,x,y,o,u,v)};
 const sky=(c,a,b)=>{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(-1200,-1200,W+2400,H+2400)};
 const flat=(c,a)=>{c.fillStyle=a;c.fillRect(-1200,-1200,W+2400,H+2400)};
 const rays=(c,t,x,y,col,n=14,v=.12)=>{c.fillStyle=col;for(let i=0;i<n;i++){const a=t*v+i*TAU/n,w=TAU/n/2;c.beginPath();c.moveTo(x,y);c.lineTo(x+2800*C(a),y+2800*S(a));c.lineTo(x+2800*C(a+w),y+2800*S(a+w));c.fill()}};
@@ -35,4 +39,4 @@ function missile(c,x,y,h,dash){c.save();c.translate(x,y);c.strokeStyle='#fff';c.
 // planta do missil rasgada em duas metades; side -1/1
 function plan(c,x,y,w,h,side,o={}){c.save();c.translate(x,y);c.rotate(o.r||0);const zz=()=>{c.beginPath();const n=9;c.moveTo(side*w/2,-h/2);for(let i=0;i<=n;i++)c.lineTo((i%2?22:-22)+(side<0?-5:5),-h/2+h*i/n);c.lineTo(side*w/2,h/2);c.closePath()};if(!o.ghost){c.save();c.translate(16,20);zz();c.fillStyle='rgba(0,0,0,.35)';c.fill();c.restore()}zz();c.fillStyle=o.ghost?'rgba(255,255,255,.10)':'#1d5fc4';c.fill();c.save();c.clip();if(!o.ghost){c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=3;for(let i=-10;i<=10;i++){c.beginPath();c.moveTo(i*56,-h);c.lineTo(i*56,h);c.moveTo(-w,i*56);c.lineTo(w,i*56);c.stroke()}}missile(c,0,10,h*.78,o.ghost);c.restore();zz();if(o.ghost){c.setLineDash([26,18]);L.ink(c,8,'#fff')}else L.ink(c,10);c.restore()}
 function bill(c,x,y,w,r=0,fl=0){c.save();c.translate(x,y);c.rotate(r);const h=w*.46;c.beginPath();const n=16,Y=(u)=>S(u*5+fl)*w*.035;for(let i=0;i<=n;i++)c.lineTo(-w/2+w*i/n,-h/2+Y(i/n));for(let i=n;i>=0;i--)c.lineTo(-w/2+w*i/n,h/2+Y(i/n));c.closePath();c.fillStyle='#7fd06b';c.fill();L.ink(c,10);c.beginPath();c.ellipse(0,Y(.5),h*.36,h*.36,0,0,TAU);c.fillStyle='#d9f5c8';c.fill();L.ink(c,6,'#1c6b2a');L.txt(c,'$',0,Y(.5)+4,h*.6,'#1c6b2a','Lucky');for(const s of[-1,1])L.txt(c,'100',s*w*.36,Y(.5+s*.36),h*.26,'#1c6b2a','Lucky');c.restore()}
-module.exports={...R,M,sky,flat,rays,cloud,shadow,wind,view,plate,free,on,hd,sway,pops,web,bal,think,smoke,puff,wall,bars,blade,plan,bill,A,W,H,TAU,cl,k,lerp,rnd,eb,S,C,createCanvas};
+module.exports={...R,put,pt,M,sky,flat,rays,cloud,shadow,wind,view,plate,free,on,hd,sway,pops,web,bal,think,smoke,puff,wall,bars,blade,plan,bill,A,W,H,TAU,cl,k,lerp,rnd,eb,S,C,createCanvas};
