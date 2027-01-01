@@ -4,7 +4,7 @@ const X={},FAST={},ink=L.ink;
 function wide(c,q,o={}){const i=A['P'+q],m=22,pw=i.width,ph=i.height,base=Math.max(W/(pw-2*m),H/(ph-2*m)),s=base*(o.z||1),hw=W/2/s,hh=H/2/s;const fx=hw*2>pw-2*m?pw/2:cl((o.x??5)*pw/10,m+hw,pw-m-hw);
  let fy=(o.y??5)*ph/10;fy=hh*2>ph-2*m?ph-m-hh:cl(fy,m+hh,ph-m-hh);fy+=(o.sy||0)/s;const at=(u,v)=>[540+(u*pw/10-fx)*s,960+(v*ph/10-fy)*s],[x,y]=at(0,0),yt=y+m*s;
  if(o.js){c.save();c.beginPath();c.rect(x+m*s,yt,(pw-2*m)*s,(ph-2*m)*s);c.clip();put(c,'P'+q,x,y,{ax:0,ay:0,h:ph*s,js:o.js,nx:o.nx||Math.round(20*pw/ph),ny:o.ny||22});c.restore()}else c.drawImage(i,m,m,pw-2*m,ph-2*m,x+m*s,yt,(pw-2*m)*s,(ph-2*m)*s);
- if(yt>0){if(o.pl){c.fillStyle=o.pl;c.fillRect(-90,-90,W+180,yt+92)}else if(o.mir){const hs=Math.min(ph-2*m,Math.ceil(yt/s)+4);c.save();c.translate(0,yt+1);c.scale(1,-1);c.drawImage(i,m,m,pw-2*m,hs,x+m*s,0,(pw-2*m)*s,hs*s);c.restore()}else c.drawImage(i,m,m+14,pw-2*m,4,x+m*s,-80,(pw-2*m)*s,yt+82)}
+ const ex=A['E'+q];if(yt>0&&ex&&!o.noext){const eh=ex.height-m,hs=Math.min(eh,Math.ceil((yt+100)/s));c.drawImage(ex,m,eh-hs+m,pw-2*m,hs,x+m*s,yt-hs*s,(pw-2*m)*s,hs*s+1)}else if(yt>0){if(o.pl){c.fillStyle=o.pl;c.fillRect(-90,-90,W+180,yt+92)}else if(o.mir){const hs=Math.min(ph-2*m,Math.ceil(yt/s)+4);c.save();c.translate(0,yt+1);c.scale(1,-1);c.drawImage(i,m,m,pw-2*m,hs,x+m*s,0,(pw-2*m)*s,hs*s);c.restore()}else c.drawImage(i,m,m+14,pw-2*m,4,x+m*s,-80,(pw-2*m)*s,yt+82)}
  const yb=y+(ph-m)*s;if(yb<H){const hs=Math.ceil((H-yb)/s)+4;c.save();c.translate(0,yb-1);c.scale(1,-1);c.drawImage(i,m,ph-m-hs,pw-2*m,hs,x+m*s,-hs*s,(pw-2*m)*s,hs*s);c.restore()}
  return{k:q,s,pw,ph,at}}
 // junta circular em coordenadas do quadro (0..10): gira o que esta em volta de (cx,cy) em torno de (jx,jy)

@@ -7,4 +7,6 @@ Motion comic vertical (1080x1920, 30 fps, 1min16) em que as cenas acontecem dent
 - `src/rig.js`, `kit.js`, `scenes.js`, `render.js`: movimento, objetos de cena e render. Novidade: `wide(..., {js})` deforma o próprio quadro (cabeças, mãos, fogo) sem recorte.
 - `src/music.py`, `sfx.py`: trilha (ficção científica anos 60, teremim e surf) e efeitos; `check.py`: confere fala, legenda e volume; `rev.py`: folha de conferência.
 
+- `src/extlib.py`, `ext.py`: continuam o cenário de cada quadro até o teto (paredes, vigas, janelas, canos, máquinas, fumaça); `cabelo.py`: refaz o topo do cabelo do professor.
+
 Não incluídos: páginas da HQ, narração, modelos e vídeo final.
