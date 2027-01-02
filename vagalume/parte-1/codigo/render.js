@@ -1,0 +1,2 @@
+const{chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log(e.message));await p.addScriptTag({path:__dirname+'/art.js'});const sv=(n,d)=>fs.writeFileSync(n,Buffer.from(d.split(',')[1],'base64'));const out=process.argv[2],s=+process.argv[3];
+sv(out+'/pagina-completa.png',await p.evaluate(s=>page(s),s));if(process.argv[4])for(let i=0;i<6;i++){const n=await p.evaluate(i=>LAY[i][0],i);sv(`${out}/${n}.png`,await p.evaluate(([i,s])=>one(i,s),[i,s]))}await b.close()})()
